@@ -1,0 +1,19 @@
+@startuml TicketMinerUseCase
+left to right direction
+skinparam actorStyle stickman
+skinparam defaultFontName Courier
+
+actor Customer
+actor EventAdmin
+
+rectangle TicketMiner {
+    (Login) as UC1
+    (Purchase Ticket) as UC2
+    (Manage Event) as UC3
+}
+
+Customer --> UC1
+Customer --> UC2
+EventAdmin --> UC1
+EventAdmin --> UC3
+@enduml
