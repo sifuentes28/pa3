@@ -1,6 +1,12 @@
 
 import java.util.Scanner;
 
+/*
+ * Adrian Sifuentes 09-27-2025 CS 3331 Programming Assignment 1
+ * lab description: TicketMiner is a console-based ticketing system that allows User to login, create a new account and allow user to purchase tickets.
+ * Also it allows Admin to log in, create a new account, add events, edit events, and delete events. It also allows them to view their own events while running the systems, i did not put to save and write the admins events in a csv or txt
+ * Honesty Statement: I have completed this work entirely on my own. I have not used any outside sources such as peers, experts, or online sources to complete this work. Ai was used to speed up my coding in terms of writing simple setters and getters, but the logic and structure of the code was written by me. 
+ */
 public class Main {
 
     public static void main(String[] args) {

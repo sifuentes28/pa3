@@ -123,9 +123,7 @@ class InvalidEventTypeException
 class InvalidTicketQuantityException
 class InvalidTicketTypeException
 
-' ===== RELATIONSHIPS =====
-
-
+' ===== RELATIONSHIPS WITH MULTIPLICITIES =====
 Event <|-- Concert
 Event <|-- Festival
 Event <|-- Sport
@@ -135,17 +133,17 @@ Venue <|-- Auditorium
 Venue <|-- OpenAir
 Venue <|-- Stadium
 
-Event *-- Venue   : has exactly one
+Event *-- "1" Venue : has
 
-TicketMiner o-- Customer
-TicketMiner o-- Event
-TicketMiner o-- EventAdmin
-TicketMiner o-- Invoice
-Customer o-- Invoice
-EventAdmin o-- Event
+Customer "1" o-- "0..*" Invoice : owns
+Invoice "1" --> "1" Event : refers to
 
-Invoice --> Event
-Invoice --> Customer
+
+EventAdmin "1" o-- "0..*" Event : manages
+TicketMiner "1" o-- "0..*" Customer
+TicketMiner "1" o-- "0..*" Event
+TicketMiner "1" o-- "0..*" EventAdmin
+TicketMiner "1" o-- "0..*" Invoice
 
 TicketMiner --> FileManager
 TicketMiner --> Logger
