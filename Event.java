@@ -1,25 +1,21 @@
 
 public abstract class Event {
 
-    // ===== Common Event Attributes =====
+    // ===== ATTRIBUTES =====
     private int eventId;
     private String eventType;
     private String name;
-    private String date;
-    private String time;
+    private String date;   // format: YYYY-MM-DD
+    private String time;   // format: HH:MM AM/PM
 
-    // ===== Ticket Prices =====
     private double vipPrice;
     private double goldPrice;
     private double silverPrice;
     private double bronzePrice;
     private double generalAdmissionPrice;
 
-    // ===== Venue (composition) =====
-    private Venue venue;
-
-    // ===== Cost & Ticket distribution =====
     private double cost;
+
     private int vipPct;
     private int goldPct;
     private int silverPct;
@@ -27,18 +23,17 @@ public abstract class Event {
     private int generalPct;
     private int reservedExtraPct;
 
-    // ===== Fireworks (optional) =====
     private boolean fireworksPlanned;
     private double fireworksCost;
 
-    // ===== Constructor =====
-    public Event(int eventId, String eventType, String name, String date, String time,
-            double vipPrice, double goldPrice, double silverPrice, double bronzePrice,
-            double generalAdmissionPrice, double cost,
-            int vipPct, int goldPct, int silverPct, int bronzePct,
-            int generalPct, int reservedExtraPct,
-            Venue venue, boolean fireworksPlanned, double fireworksCost) {
+    private Venue venue;
 
+    // ===== CONSTRUCTOR =====
+    public Event(int eventId, String eventType, String name, String date, String time,
+            double vipPrice, double goldPrice, double silverPrice, double bronzePrice, double generalAdmissionPrice,
+            double cost,
+            int vipPct, int goldPct, int silverPct, int bronzePct, int generalPct, int reservedExtraPct,
+            Venue venue, boolean fireworksPlanned, double fireworksCost) {
         this.eventId = eventId;
         this.eventType = eventType;
         this.name = name;
@@ -61,7 +56,7 @@ public abstract class Event {
         this.fireworksCost = fireworksCost;
     }
 
-    // ===== Getters =====
+    // ===== GETTERS & SETTERS =====
     public int getEventId() {
         return eventId;
     }
@@ -130,11 +125,7 @@ public abstract class Event {
         return reservedExtraPct;
     }
 
-    public Venue getVenue() {
-        return venue;
-    }
-
-    public boolean isFireworksPlanned() {
+    public boolean getFireworksPlanned() {
         return fireworksPlanned;
     }
 
@@ -142,13 +133,8 @@ public abstract class Event {
         return fireworksCost;
     }
 
-    // ===== Setters =====
-    public void setEventId(int eventId) {
-        this.eventId = eventId;
-    }
-
-    public void setEventType(String eventType) {
-        this.eventType = eventType;
+    public Venue getVenue() {
+        return venue;
     }
 
     public void setName(String name) {
@@ -183,67 +169,68 @@ public abstract class Event {
         this.generalAdmissionPrice = generalAdmissionPrice;
     }
 
-    public void setCost(double cost) {
-        this.cost = cost;
+    // ===== METHODS =====
+    public double getTicketPrice(String type) throws InvalidTicketTypeException {
+        switch (type.toLowerCase()) {
+            case "vip":
+                return vipPrice;
+            case "gold":
+                return goldPrice;
+            case "silver":
+                return silverPrice;
+            case "bronze":
+                return bronzePrice;
+            case "ga":
+            case "general":
+            case "general admission":
+                return generalAdmissionPrice;
+            default:
+                throw new InvalidTicketTypeException("Invalid ticket type: " + type);
+        }
     }
 
-    public void setVipPct(int vipPct) {
-        this.vipPct = vipPct;
+    // Calculate maximum available tickets by type
+    public int getMaxTicketsForType(String type) throws InvalidTicketTypeException {
+        int capacity = venue.getCapacity();
+        switch (type.toLowerCase()) {
+            case "vip":
+                return (capacity * vipPct) / 100;
+            case "gold":
+                return (capacity * goldPct) / 100;
+            case "silver":
+                return (capacity * silverPct) / 100;
+            case "bronze":
+                return (capacity * bronzePct) / 100;
+            case "ga":
+            case "general":
+            case "general admission":
+                return (capacity * generalPct) / 100;
+            default:
+                throw new InvalidTicketTypeException("Invalid ticket type: " + type);
+        }
     }
 
-    public void setGoldPct(int goldPct) {
-        this.goldPct = goldPct;
+    // Check availability before purchase
+    public void validateTicketAvailability(String type, int requested)
+            throws InvalidTicketQuantityException, InvalidTicketTypeException {
+        int maxAllowed = getMaxTicketsForType(type);
+        if (requested > maxAllowed) {
+            throw new InvalidTicketQuantityException("Only " + maxAllowed + " " + type + " tickets available.");
+        }
     }
 
-    public void setSilverPct(int silverPct) {
-        this.silverPct = silverPct;
-    }
+    @Override
+    public String toString() {
+        String fireworksInfo = fireworksPlanned
+                ? "Fireworks: Yes ($" + fireworksCost + ")"
+                : "Fireworks: No";
 
-    public void setBronzePct(int bronzePct) {
-        this.bronzePct = bronzePct;
-    }
-
-    public void setGeneralPct(int generalPct) {
-        this.generalPct = generalPct;
-    }
-
-    public void setReservedExtraPct(int reservedExtraPct) {
-        this.reservedExtraPct = reservedExtraPct;
-    }
-
-    public void setVenue(Venue venue) {
-        this.venue = venue;
-    }
-
-    public void setFireworksPlanned(boolean fireworksPlanned) {
-        this.fireworksPlanned = fireworksPlanned;
-    }
-
-    public void setFireworksCost(double fireworksCost) {
-        this.fireworksCost = fireworksCost;
-    }
-
-    // ===== Shared printInfo for all childs =====
-    public String printInfo() {
-        String info = "Event ID: " + eventId
+        return "Event ID: " + eventId
                 + ", Type: " + eventType
                 + ", Name: " + name
                 + ", Date: " + date
                 + ", Time: " + time
-                + ", VIP: " + vipPrice
-                + ", Gold: " + goldPrice
-                + ", Silver: " + silverPrice
-                + ", Bronze: " + bronzePrice
-                + ", General: " + generalAdmissionPrice
-                + ", Venue: " + venue.getName()
-                + ", Cost: " + cost;
-
-        if (fireworksPlanned) {
-            info += ", Fireworks Planned: Yes, Fireworks Cost: " + fireworksCost;
-        } else {
-            info += ", Fireworks Planned: No";
-        }
-
-        return info;
+                + ", Venue: " + venue.getName() + " (" + venue.getVenueType() + ")"
+                + ", " + fireworksInfo;
     }
 }

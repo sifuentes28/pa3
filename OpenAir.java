@@ -1,7 +1,7 @@
 
 public class OpenAir extends Venue {
 
-    public OpenAir(String venueName, int pctSeatsUnavailable, int capacity) {
-        super(venueName, pctSeatsUnavailable, "Open Air", capacity);
+    public OpenAir(String name, int pctSeatsUnavailable, String venueType, int capacity, double cost) {
+        super(name, pctSeatsUnavailable, venueType, capacity, cost);
     }
 }

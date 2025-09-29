@@ -1,127 +1,127 @@
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class TicketMiner {
 
-    private LinkedHashMap<int, Event> events;
-    private LinkedHashMap<int, Customer> customers;
-    private LinkedHashMap<int, EventAdmin> eventAdmins;
-    private FileManager fileManager;
-    private LinkedHashMap<int, Invoice> invoices;
+    // Customers and Admins keyed by username for O(1) login
+    private final Map<String, Customer> customers = new LinkedHashMap<>();
+    private final Map<String, EventAdmin> admins = new LinkedHashMap<>();
 
-    public TicketMiner() {
+    // Events keyed by eventId for quick search
+    private final Map<Integer, Event> events = new LinkedHashMap<>();
 
-    }
+    private final List<Invoice> invoices = new ArrayList<>();
+    private final FileManager fileManager = new FileManager();
+    private final Logger logger = Logger.getInstance();
 
+    // ===== LOAD & SAVE =====
     public void loadData() {
-        this.fileManager = new FileManager();
-
-        this.events = fileManager.readEvents();
-        this.customers = fileManager.readCustomers();
-        this.eventAdmins = fileManager.readEventAdmins();
-        this.invoices = fileManager.readInvoices();
-
-    }
-
-    public LinkedHashMap<int, Event> getEvents() {
-        return this.events;
-    }
-
-    public LinkedHashMap<int, Customer> getCustomers() {
-        return this.customers;
-    }
-
-    public LinkedHashMap<int, EventAdmin> getEventAdmins() {
-        return this.eventAdmins;
-    }
-
-    public LinkedHashMap<int, Invoice> getInvoices() {
-        return this.invoices;
-    }
-
-    public void addNewCustmer(Customer customerIn) {
-
-        this.customers.put(this.customers.size(), customerIn);
-
-    }
-
-    public void addEventAdmin(EventAdmin adminIn) {
-
-        this.eventAdmins.put(this.eventAdmins.size(), adminIn);
-
-    }
-
-    public void addNewEvent(Event eventIn) {
-
-        this.events.put(this.events.size(), eventIn);
-
-    }
-
-    public void addNewInvoice(Invoice invoiceIn) {
-
-        this.invoices.put(this.invoices.size(), invoiceIn);
-
-    }
-
-    public void saveAllData() {
-        saveCustomers();
-        saveEventAdmins();
-        saveEvents();
-        saveInvoices();
-    }
-
-    public void saveEvents() {
-        fileManager.writeEvents(new ArrayList<Event>(this.events.values()), "events.txt");
-    }
-
-    public void saveCustomers() {
-        fileManager.writeCustomers(new ArrayList<Customer>(this.customers.values()), "customers.txt");
-    }
-
-    public void saveEventAdmins() {
-        fileManager.writeEventAdmins(new ArrayList<EventAdmin>(this.eventAdmins.values()), "eventAdmins.txt");
-    }
-
-    public void saveInvoices() {
-        fileManager.writeInvoices(new ArrayList<Invoice>(this.invoices.values()), "invoices.txt");
-    }
-
-    public void printAllEvents() {
-        for (Event event : this.events.values()) {
-            System.out.println(event);
+        for (Customer c : fileManager.readCustomers()) {
+            customers.put(c.getUsername(), c);   // username key
+        }
+        for (Event e : fileManager.readEvents()) {
+            events.put(e.getEventId(), e);       // id key
+        }
+        for (EventAdmin a : fileManager.readAdmins()) {
+            admins.put(a.getUsername(), a);      // username key
         }
     }
 
-    public void RemoveEvent(int eventId) {
-        this.events.remove(eventId);
+    public void saveData() {
+        fileManager.writeCustomers(new ArrayList<>(customers.values()));
+        fileManager.writeEvents(new ArrayList<>(events.values()));
+        fileManager.writeAdmins(new ArrayList<>(admins.values()));
+        fileManager.writeInvoices(invoices);
     }
 
-    public boolean authenticateCustomer(String usernameIn, String passwordIn) {
-        for (Customer customer : this.customers.values()) {
-            if (customer.getUsername().equals(usernameIn) && customer.getPassword().equals(passwordIn)) {
-                return true;
-            }
+    // ===== LOGIN =====
+    public Customer loginCustomer(String username, String password) {
+        Customer c = customers.get(username);
+        if (c != null && c.getPassword().equals(password)) {
+            logger.log(username, "Customer login successful");
+            return c;
         }
-        
-        return false;
+        logger.log(username, "Customer login failed");
+        return null;
     }
-    public boolean authenticateEventAdmin(String usernameIn, String passwordIn) {
-        for (EventAdmin admin : this.eventAdmins.values()) {
-            if (admin.getUsername().equals(usernameIn) && admin.getPassword().equals(passwordIn)) {
-                return true;
-            }
+
+    public EventAdmin loginAdmin(String username, String password) {
+        EventAdmin a = admins.get(username);
+        if (a != null && a.getPassword().equals(password)) {
+            logger.log(username, "Admin login successful");
+            return a;
         }
-        
-        return false;
+        logger.log(username, "Admin login failed");
+        return null;
     }
 
-    public Invoice makePurchase(Customer customerIn , Event eventIn , int qty ) {
-        Invoice newInvoice = new Invoice(customerIn, eventIn, qty);
-        addNewInvoice(newInvoice);
-        return newInvoice;
+    // ===== PURCHASE =====
+    public Invoice purchase(Customer customer, Event event, String ticketType, int qty)
+            throws InvalidTicketQuantityException, InvalidTicketTypeException, InsufficientFundsException {
 
+        if (qty < 1 || qty > 6) {
+            throw new InvalidTicketQuantityException("Tickets per transaction must be 1–6.");
+        }
+
+        double ticketPrice = event.getTicketPrice(ticketType); // may throw InvalidTicketTypeException
+        double subtotal = ticketPrice * qty;
+
+        if (customer.getMoneyAvailable() < subtotal) {
+            throw new InsufficientFundsException("Insufficient funds. Required: " + subtotal
+                    + ", Available: " + customer.getMoneyAvailable());
+        }
+
+        // Let customer update their own state (balance, tickets)
+        customer.processPurchase(event, ticketType, qty);
+
+        // Generate unique invoice ID
+        int invoiceId = invoices.size() + 1;
+
+        // Create invoice
+        Invoice inv = new Invoice(invoiceId, customer, event, ticketType, qty, subtotal);
+
+        // Add to collections
+        invoices.add(inv);
+
+        logger.log(customer.getUsername(),
+                "Purchased " + qty + " " + ticketType + " tickets for event " + event.getName());
+
+        return inv;
     }
 
+    // ===== GETTERS =====
+    public Map<String, Customer> getCustomers() {
+        return customers;
+    }
+
+    public Map<Integer, Event> getEvents() {
+        return events;
+    }
+
+    public Map<String, EventAdmin> getAdmins() {
+        return admins;
+    }
+
+    public List<Invoice> getInvoices() {
+        return invoices;
+    }
+
+    // ===== add new admin / add new customer =====
+    public Customer addCustomer(String first, String last, String username, String password, double balance) {
+        int newId = customers.size() + 1;
+        Customer c = new Customer(first, last, username, password, newId, balance, 0, false);
+        customers.put(username, c);
+        return c;
+    }
+
+    public EventAdmin addAdmin(String first, String last, String username, String password) {
+        int newId = admins.size();
+        EventAdmin a = new EventAdmin(first, last, username, password, newId);
+        admins.put(username, a);
+        return a;
+    }
 
 }

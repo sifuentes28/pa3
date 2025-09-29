@@ -1,50 +1,74 @@
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-
 public class Invoice {
 
-    private final int invoiceId;
-    private final String customerUsername;
-    private final Event eventPurchased;
-    private final double price;
-    private final LocalDateTime timestamp;
+    // ===== ATTRIBUTES =====
+    private int invoiceId;
+    private Customer customer;
+    private Event event;
+    private String ticketType;
+    private int quantity;
+    private double subtotal;
+    private double fees;
+    private double total;
 
-    public Invoice(int invoiceId, String customerUsername, Event eventPurchased, double price) {
+    // ===== CONSTRUCTOR =====
+    public Invoice(int invoiceId, Customer customer, Event event, String ticketType, int quantity, double subtotal) {
         this.invoiceId = invoiceId;
-        this.customerUsername = customerUsername;
-        this.eventPurchased = eventPurchased;
-        this.price = price;
-        this.timestamp = LocalDateTime.now(); // set once on creation
+        this.event = event;
+        this.ticketType = ticketType;
+        this.quantity = quantity;
+        this.customer = customer;
+
+        this.subtotal = subtotal;
+        this.fees = subtotal * 0.10;
+        this.total = subtotal + fees;
+
+        // link invoice to customer
+        customer.getInvoices().add(this);
     }
 
-    // no setters since we will only create the object once and not change anything 
+    // ===== GETTERS =====
     public int getInvoiceId() {
         return invoiceId;
     }
 
-    public String getCustomerUsername() {
-        return customerUsername;
+    public Customer getCustomer() {
+        return customer;
     }
 
-    public Event getEventPurchased() {
-        return eventPurchased;
+    public Event getEvent() {
+        return event;
     }
 
-    public double getPrice() {
-        return price;
+    public String getTicketType() {
+        return ticketType;
     }
 
-    public LocalDateTime getTimestamp() {
-        return timestamp;
+    public int getQuantity() {
+        return quantity;
     }
 
-    public String printInvoice() {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    public double getSubtotal() {
+        return subtotal;
+    }
+
+    public double getFees() {
+        return fees;
+    }
+
+    public double getTotal() {
+        return total;
+    }
+
+    @Override
+    public String toString() {
         return "Invoice ID: " + invoiceId
-                + ", Customer: " + customerUsername
-                + ", Event: " + eventPurchased.getName()
-                + ", Price: $" + price
-                + ", Date/Time: " + timestamp.format(formatter);
+                + ", Customer: " + customer.getFirstName() + " " + customer.getLastName()
+                + ", Event: " + event.getName()
+                + ", Ticket Type: " + ticketType
+                + ", Quantity: " + quantity
+                + ", Subtotal: $" + subtotal
+                + ", Fees: $" + fees
+                + ", Total: $" + total;
     }
 }

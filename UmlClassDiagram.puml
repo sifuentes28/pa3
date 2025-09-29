@@ -1,197 +1,160 @@
 @startuml TicketMinerClassDiagram
-left to right direction
-skinparam classAttributeIconSize 0
-skinparam classAttributeOrder name type
-skinparam defaultFontName Courier
-skinparam nodesep 50
-skinparam ranksep 40
 
-' =============== Packages ===============
-package "Users" {
-  abstract class User {
-      - firstName : String 
-      - lastName : String 
-      - username : String 
-      - password : String 
-      - id : int
-
-      + getFullName() : String
-      + getFirstName() : String
-      + getLastName() : String
-      + setFirstName(nameIn : String) : void
-      + setLastName(nameIn : String) : void
-      + getUsername() : String
-      + setUsername(usernameIn : String) : void
-      + getPassword() : String
-      + setPassword(passwordIn : String) : void
-      + getId() : int
-      + setId(idIn : int) : void
-  } 
-
-  class Customer {
-      - moneyAvailable : double
-      - concertsPurchased : int
-      - hasMembership : boolean
-
-      + setMoneyAvailable(moneyIn : double) : void
-      + getMoneyAvailable() : double 
-      + setConcertsPurchased(concertsPurchasedIn : int) : void
-      + getConcertsPurchased() : int 
-      + setHasMembership(hasMembershipIn : boolean) : void
-      + getHasMembership() : boolean 
-      + login(usernameIn : String, passwordIn : String) : boolean
-      + purchaseTicket(eventIn : Event, numberOfTickets : int) : Invoice
-      + updateBalance(amountIn : double) : void
-  }
-
-  class EventAdmin {
-      - adminsEvents : ArrayList<Event>
-
-      + addAdminsEvents(eventIn : Event) : void
-      + getAdminsEvents() : ArrayList<Event> 
-      + editEvent(eventIn : Event) : void
-      + deleteEvent(eventIn : Event) : void
-  }
+' ===== ABSTRACTS & BASE CLASSES =====
+abstract class User {
+  - firstName : String
+  - lastName : String
+  - username : String
+  - password : String
+  - id : int
+  + login(username : String, password : String) : boolean
 }
 
-package "Core" {
-  class TicketMiner {
-      - events : ArrayList<Event>
-      - customers : ArrayList<Customer>
-      - eventAdmins : ArrayList<EventAdmin>
-      - fileManager : FileManager
-
-      + getEvents() : ArrayList<Event>
-      + loadData() : void
-      + addEvent(eventIn : Event) : void
-      + removeEvent(eventIn : Event) : void
-      + getCustomers() : ArrayList<Customer>
-      + addCustomer(customerIn : Customer) : void
-      + getEventAdmins() : ArrayList<EventAdmin>
-      + addEventAdmin(adminIn : EventAdmin) : void
-      + printAllEvents() : void
-      + authenticateUser(usernameIn : String, passwordIn : String) : User
-      + processPurchase(customerIn : Customer, eventIn : Event, qty : int) : Invoice
-  }
-
-  class FileManager {
-      - customerListPath : String
-      - eventAdminPath : String
-      - eventListPath : String
-
-      + loadCustomers() : ArrayList<Customer>
-      + loadEventAdmins() : ArrayList<EventAdmin>
-      + loadEvents() : ArrayList<Event>
-      + writeCustomers(customers : ArrayList<Customer>) : void
-      + writeEventAdmins(admins : ArrayList<EventAdmin>) : void
-      + writeEvents(events : ArrayList<Event>) : void
-  }
-
-  class Logger {
-      - static instance : Logger
-      - final logFilePath : String
-
-      - Logger()
-      + getInstance() : Logger
-      + log(username : String, action : String) : void
-  }
-
-  class RunTicket {
-      + main(args : String[]) : void
-  }
+abstract class Event {
+  - eventId : int
+  - eventType : String
+  - name : String
+  - date : String
+  - time : String
+  - vipPrice : double
+  - goldPrice : double
+  - silverPrice : double
+  - bronzePrice : double
+  - generalAdmissionPrice : double
+  - cost : double
+  - vipPct : int
+  - goldPct : int
+  - silverPct : int
+  - bronzePct : int
+  - generalPct : int
+  - reservedExtraPct : int
+  - fireworksPlanned : boolean
+  - fireworksCost : double
+  - venue : Venue
+  + getTicketPrice(type : String) : double
+  + toString() : String
 }
 
-package "Events" {
-  abstract class Event {
-      - eventId : int
-      - name : String
-      - date : String
-      - time : String
-      - vipPrice : double
-      - goldPrice : double
-      - silverPrice : double
-      - bronzePrice : double
-      - generalAdmissionPrice : double
-      - cost : double
-      - venue : Venue
-
-
-      + getEventId() : int
-      + setEventId(idIn : int) : void
-      + getName() : String
-      + setName(nameIn : String) : void
-      + getDate() : String
-      + setDate(dateIn : String) : void
-      + getTime() : String
-      + setTime(timeIn : String) : void
-      + printInfo() : String
-  }
-
-  class Concert extends Event
-  class Festival extends Event
-  class Sport extends Event
+abstract class Venue {
+  - name : String
+  - pctSeatsUnavailable : int
+  - venueType : String
+  - capacity : int
+  - cost : double
+  + toString() : String
 }
 
-package "Venues" {
-  abstract class Venue {
-      - venueId : int
-      - name : String
-      - location : String
-
-      + getVenueId() : int
-      + setVenueId(idIn : int) : void
-      + getName() : String
-      + setName(nameIn : String) : void
-      + getLocation() : String
-      + setLocation(locationIn : String) : void
-  }
-
-  class Stadium extends Venue
-  class Arena extends Venue
-  class Auditorium extends Venue
-  class OpenAir extends Venue
+' ===== CONCRETE CLASSES =====
+class Customer extends User {
+  - moneyAvailable : double
+  - concertsPurchased : int
+  - hasMembership : boolean
+  - invoices : List<Invoice>
+  + processPurchase(event : Event, type : String, qty : int) : void
+  + getInvoices() : List<Invoice>
 }
 
-package "Transactions" {
- class Invoice {
-    - final invoiceId : int
-    - final customerUsername : String
-    - final eventPurchased : Event
-    - final price : double
-    - final timestamp : LocalDateTime
-
-    + Invoice(invoiceId : int, customerUsername : String, eventPurchased : Event, price : double)
-    + getInvoiceId() : int
-    + getCustomerUsername() : String
-    + getEventPurchased() : Event
-    + getPrice() : double
-    + getTimestamp() : LocalDateTime
-    + printInvoice() : String
-  }
+class EventAdmin extends User {
+  - myEvents : LinkedHashMap<Integer, Event>
+  + viewEvents(events : Map<Integer, Event>) : void
+  + viewMyEvents() : void
+  + addEvent(events : Map<Integer, Event>) : void
+  + editMyEvent(eventId : int) : void
+  + deleteMyEvent(eventId : int, events : Map<Integer, Event>) : void
 }
 
-' =============== Relationships ===============
-User <|- Customer 
-User <|- EventAdmin
+class Concert
+class Festival
+class Sport
 
-TicketMiner "1" *-- "1" FileManager
-TicketMiner "1" o-- "*" Customer
-TicketMiner "1" o-- "*" Event
-TicketMiner "1" o-- "*" EventAdmin
+class Arena
+class Auditorium
+class OpenAir
+class Stadium
 
-EventAdmin "1" --> "*" Event
+class Invoice {
+  - invoiceId : int
+  - customer : Customer
+  - event : Event
+  - ticketType : String
+  - quantity : int
+  - subtotal : double
+  - fees : double
+  - total : double
+}
 
-Customer "1" o-- "*" Invoice : makes
-Invoice "1" --> "1" Event : for
+class TicketMiner {
+  - customers : LinkedHashMap<String, Customer>
+  - events : LinkedHashMap<Integer, Event>
+  - admins : LinkedHashMap<String, EventAdmin>
+  - invoices : List<Invoice>
+  + loadData() : void
+  + saveData() : void
+  + loginCustomer(username : String, password : String) : Customer
+  + loginAdmin(username : String, password : String) : EventAdmin
+  + purchase(customer : Customer, event : Event, type : String, qty : int) : Invoice
+}
 
-Event "1" *-- "1" Venue : heldAt
+class FileManager {
+  + readCustomers() : List<Customer>
+  + writeCustomers(customers : List<Customer>) : void
+  + readEvents() : List<Event>
+  + writeEvents(events : List<Event>) : void
+  + readAdmins() : List<EventAdmin>
+  + writeAdmins(admins : List<EventAdmin>) : void
+  + writeInvoices(invoices : List<Invoice>) : void
+}
 
-TicketMiner ..> Logger
-Customer ..> Logger
-EventAdmin ..> Logger
+class Logger {
+  - instance : Logger
+  + getInstance() : Logger
+  + log(username : String, action : String) : void
+}
 
-RunTicket ..> TicketMiner
-RunTicket ..> Customer
-RunTicket ..> Event
+class Main {
+  + main(args : String[]) : void
+}
+
+' ===== EXCEPTIONS =====
+class AuthenticationException
+class InsufficientFundsException
+class InvalidEventIDException
+class InvalidEventTypeException
+class InvalidTicketQuantityException
+class InvalidTicketTypeException
+
+' ===== RELATIONSHIPS =====
+
+
+Event <|-- Concert
+Event <|-- Festival
+Event <|-- Sport
+
+Venue <|-- Arena
+Venue <|-- Auditorium
+Venue <|-- OpenAir
+Venue <|-- Stadium
+
+Event *-- Venue   : has exactly one
+
+TicketMiner o-- Customer
+TicketMiner o-- Event
+TicketMiner o-- EventAdmin
+TicketMiner o-- Invoice
+Customer o-- Invoice
+EventAdmin o-- Event
+
+Invoice --> Event
+Invoice --> Customer
+
+TicketMiner --> FileManager
+TicketMiner --> Logger
+
+Exception <|-- AuthenticationException
+Exception <|-- InsufficientFundsException
+Exception <|-- InvalidEventIDException
+Exception <|-- InvalidEventTypeException
+Exception <|-- InvalidTicketQuantityException
+Exception <|-- InvalidTicketTypeException
 
 @enduml

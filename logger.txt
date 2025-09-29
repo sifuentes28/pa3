@@ -1,0 +1,82 @@
+[2025-09-28 18:38:55] User: mickeymouse | Action: Customer login successful
+[2025-09-28 18:38:55] User: mickeymouse | Action: Logged in as Customer
+[2025-09-28 18:39:00] User: mickeymouse | Action: Viewed all events
+[2025-09-28 18:39:38] User: mickeymouse | Action: Purchased 6 VIP tickets for event UTEP Football 1
+[2025-09-28 18:39:38] User: mickeymouse | Action: Purchased 6 VIP tickets for event UTEP Football 1
+[2025-09-28 18:39:56] User: mickeymouse | Action: Viewed invoices
+[2025-09-28 18:40:20] User: mickeymouse | Action: Failed purchase - invalid ticket type: Invalid ticket type: 2
+[2025-09-28 18:40:46] User: mickeymouse | Action: Failed purchase - invalid ticket type: Invalid ticket type: 
+[2025-09-28 18:40:55] User: mickeymouse | Action: Failed purchase - invalid ticket type: Invalid ticket type: RED
+[2025-09-28 18:41:10] User: mickeymouse | Action: Viewed invoices
+[2025-09-28 18:41:24] User: mickeymouse | Action: Logged out
+[2025-09-28 18:41:43] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 18:42:45] User: AA | Action: Admin login failed
+[2025-09-28 18:42:45] User: AA | Action: Admin login failed
+[2025-09-28 18:42:51] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 18:43:34] User: adx | Action: Admin account created
+[2025-09-28 18:43:46] User: adx | Action: Admin login successful
+[2025-09-28 18:43:46] User: adx | Action: Logged in as Admin
+[2025-09-28 18:43:52] User: adx | Action: Viewed all events
+[2025-09-28 18:44:08] User: adx | Action: Viewed their events
+[2025-09-28 18:44:18] User: adx | Action: Failed to edit event: Event ID 2 not found or not assigned to you.
+[2025-09-28 18:44:35] User: adx | Action: Failed to delete event: Event ID 3 not found or not assigned to you.
+[2025-09-28 18:44:42] User: adx | Action: Failed to edit - invalid event ID input
+[2025-09-28 18:44:48] User: adx | Action: Failed to delete - invalid event ID input
+[2025-09-28 18:48:12] User: adx | Action: Admin login failed
+[2025-09-28 18:48:12] User: adx | Action: Admin login failed
+[2025-09-28 18:48:32] User: adx | Action: Admin account created
+[2025-09-28 18:48:44] User: adx | Action: Admin login successful
+[2025-09-28 18:48:44] User: adx | Action: Logged in as Admin
+[2025-09-28 18:52:30] User: adx | Action: Added event: jerry rig (ID 72)
+[2025-09-28 18:52:30] User: adx | Action: Added a new event
+[2025-09-28 18:52:34] User: adx | Action: Viewed their events
+[2025-09-28 18:55:03] User: adx | Action: Failed to edit event: Event ID 71 not found or not assigned to you.
+[2025-09-28 18:55:08] User: adx | Action: Viewed their events
+[2025-09-28 18:55:30] User: adx | Action: Viewed all events
+[2025-09-28 18:56:00] User: adx | Action: Logged out
+[2025-09-28 18:56:03] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 18:56:31] User: adx | Action: Admin account created
+[2025-09-28 18:56:38] User: adx | Action: Admin login successful
+[2025-09-28 18:56:38] User: adx | Action: Logged in as Admin
+[2025-09-28 18:56:42] User: adx | Action: Viewed their events
+[2025-09-28 18:56:48] User: adx | Action: Viewed all events
+[2025-09-28 18:56:54] User: adx | Action: Failed to add event - invalid type: Invalid event type: ggg
+[2025-09-28 18:57:20] User: adx | Action: Failed to add event: Invalid date. Please use MM-DD-YYYY and ensure it’s a real calendar date.
+[2025-09-28 18:57:20] User: adx | Action: Added a new event
+[2025-09-28 18:57:45] User: adx | Action: Failed to add event: Invalid date. Please use MM-DD-YYYY and ensure it’s a real calendar date.
+[2025-09-28 18:57:45] User: adx | Action: Added a new event
+[2025-09-28 18:58:11] User: adx | Action: Failed to add event: Invalid time. Please use HH:MM AM/PM and ensure it’s valid.
+[2025-09-28 18:58:11] User: adx | Action: Added a new event
+[2025-09-28 18:58:38] User: adx | Action: Failed to add event: invalid number format.
+[2025-09-28 18:58:38] User: adx | Action: Added a new event
+[2025-09-28 18:59:48] User: adx | Action: Added event: johny (ID 72)
+[2025-09-28 18:59:48] User: adx | Action: Added a new event
+[2025-09-28 18:59:53] User: adx | Action: Viewed their events
+[2025-09-28 19:01:09] User: adx | Action: Edited event: youtube.com (ID 73)
+[2025-09-28 19:01:11] User: adx | Action: Edited event ID 73
+[2025-09-28 19:01:15] User: adx | Action: Logged out
+[2025-09-28 19:01:17] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 19:09:01] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 19:09:20] User: ADX | Action: Admin login failed
+[2025-09-28 19:09:20] User: ADX | Action: Admin login failed
+[2025-09-28 19:09:43] User: ADX | Action: Admin login failed
+[2025-09-28 19:09:43] User: ADX | Action: Admin login failed
+[2025-09-28 19:09:50] User: adx | Action: Admin login successful
+[2025-09-28 19:09:50] User: adx | Action: Logged in as Admin
+[2025-09-28 19:11:26] User: adx | Action: Added event: uteputep (ID 71)
+[2025-09-28 19:11:26] User: adx | Action: Added a new event
+[2025-09-28 19:11:30] User: adx | Action: Viewed all events
+[2025-09-28 19:11:33] User: adx | Action: Viewed their events
+[2025-09-28 19:11:47] User: adx | Action: Deleted event: uteputep (ID 71)
+[2025-09-28 19:11:47] User: adx | Action: Deleted event ID 71
+[2025-09-28 19:11:49] User: adx | Action: Viewed all events
+[2025-09-28 19:11:52] User: adx | Action: Logged out
+[2025-09-28 19:11:56] User: SYSTEM | Action: Program exited and data saved
+[2025-09-28 19:20:59] User: adrians | Action: Customer login failed
+[2025-09-28 19:20:59] User: adrians | Action: Customer login failed
+[2025-09-28 19:22:32] User: adrians | Action: Customer login successful
+[2025-09-28 19:22:32] User: adrians | Action: Logged in as Customer
+[2025-09-28 19:22:40] User: adrians | Action: Viewed all events
+[2025-09-28 19:22:47] User: adrians | Action: Viewed invoices
+[2025-09-28 19:22:51] User: adrians | Action: Logged out
+[2025-09-28 19:22:55] User: SYSTEM | Action: Program exited and data saved

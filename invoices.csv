@@ -1,2 +1,1 @@
-ID,First Name,Last Name,Invoices
-2,Donald,Duck,4631.37, []
+Invoice ID,Customer ID,Event ID,Ticket Type,Quantity,Subtotal,Fees,Total

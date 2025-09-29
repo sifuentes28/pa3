@@ -1,14 +1,13 @@
 
 public abstract class User {
 
-    // Attributes
     private String firstName;
     private String lastName;
     private String username;
     private String password;
     private int id;
 
-    // Constructor
+    // ===== CONSTRUCTOR =====
     public User(String firstName, String lastName, String username, String password, int id) {
         this.firstName = firstName;
         this.lastName = lastName;
@@ -17,48 +16,56 @@ public abstract class User {
         this.id = id;
     }
 
-    // Methods
-    public String getFullName() {
-        return firstName + " " + lastName;
-    }
-
+    // ===== GETTERS & SETTERS =====
     public String getFirstName() {
         return firstName;
     }
 
-    public void setFirstName(String nameIn) {
-        this.firstName = nameIn;
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
     }
 
     public String getLastName() {
         return lastName;
     }
 
-    public void setLastName(String nameIn) {
-        this.lastName = nameIn;
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
     }
 
     public String getUsername() {
         return username;
     }
 
-    public void setUsername(String usernameIn) {
-        this.username = usernameIn;
+    public void setUsername(String username) {
+        this.username = username;
     }
 
     public String getPassword() {
         return password;
     }
 
-    public void setPassword(String passwordIn) {
-        this.password = passwordIn;
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public int getId() {
         return id;
     }
 
-    public void setId(int idIn) {
-        this.id = idIn;
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    // ===== LOGIN =====
+    // Declare AuthenticationException so subclasses (Customer, EventAdmin, etc.) can throw it
+    public boolean login(String username, String password) throws AuthenticationException {
+        // Default implementation (subclasses override with real logic)
+        return false;
+    }
+
+    // ===== FULL NAME HELPER =====
+    public String getFullName() {
+        return firstName + " " + lastName;
     }
 }

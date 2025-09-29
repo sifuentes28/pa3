@@ -1,7 +1,7 @@
 
 public class Arena extends Venue {
 
-    public Arena(String venueName, int pctSeatsUnavailable, int capacity) {
-        super(venueName, pctSeatsUnavailable, "Arena", capacity);
+    public Arena(String name, int pctSeatsUnavailable, String venueType, int capacity, double cost) {
+        super(name, pctSeatsUnavailable, venueType, capacity, cost);
     }
 }
