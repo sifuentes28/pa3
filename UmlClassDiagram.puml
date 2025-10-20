@@ -63,6 +63,24 @@ class EventAdmin extends User {
   + deleteMyEvent(eventId : int, events : Map<Integer, Event>) : void
 }
 
+class SystemAdmin {
+  - firstName : String
+  - lastName : String
+  + viewAllUsers(tm : TicketMiner) : void
+  + viewAllEvents(tm : TicketMiner) : void
+  + enquireEvent(tm : TicketMiner, query : String) : void
+  + computeSeatsRemaining(e : Event) : void
+  + computeRevenueByTier(e : Event) : void
+  + computeProfits(e : Event) : void
+}
+
+interface AdminOperations {
+  + viewAllEvents(tm : TicketMiner) : void
+  + enquireEvent(tm : TicketMiner, query : String) : void
+}
+
+SystemAdmin ..|> AdminOperations
+
 class Concert
 class Festival
 class Sport
@@ -71,6 +89,8 @@ class Arena
 class Auditorium
 class OpenAir
 class Stadium
+class Field
+class Outdoor
 
 class Invoice {
   - invoiceId : int
@@ -97,9 +117,9 @@ class TicketMiner {
 
 class FileManager {
   + readCustomers() : List<Customer>
-  + writeCustomers(customers : List<Customer>) : void
+  + writeCustomers(customers : Map<String, Customer>) : void
   + readEvents() : List<Event>
-  + writeEvents(events : List<Event>) : void
+  + writeEvents(events : Map<Integer, Event>, invoices : List<Invoice>) : void
   + readAdmins() : List<EventAdmin>
   + writeAdmins(admins : List<EventAdmin>) : void
   + writeInvoices(invoices : List<Invoice>) : void
@@ -115,6 +135,19 @@ class Main {
   + main(args : String[]) : void
 }
 
+' ===== FACTORIES =====
+class EventFactory {
+  + createEvent(eventId : int, type : String, name : String, date : String, time : String, vip : double, gold : double, silver : double, bronze : double, ga : double, cost : double, vipPct : int, goldPct : int, silverPct : int, bronzePct : int, gaPct : int, reservedPct : int, venue : Venue, fireworksPlanned : boolean, fireworksCost : double) : Event
+}
+
+class VenueFactory {
+  + createVenue(name : String, unavailablePct : int, type : String, capacity : int, cost : double) : Venue
+}
+
+class UserFactory {
+  + createUser(type : String, firstName : String, lastName : String, username : String, password : String, id : int, balance : double, tickets : int, membership : boolean) : User
+}
+
 ' ===== EXCEPTIONS =====
 class AuthenticationException
 class InsufficientFundsException
@@ -122,6 +155,8 @@ class InvalidEventIDException
 class InvalidEventTypeException
 class InvalidTicketQuantityException
 class InvalidTicketTypeException
+class InvalidVenueTypeException
+class InvalidUserTypeException
 
 ' ===== RELATIONSHIPS WITH MULTIPLICITIES =====
 Event <|-- Concert
@@ -132,12 +167,13 @@ Venue <|-- Arena
 Venue <|-- Auditorium
 Venue <|-- OpenAir
 Venue <|-- Stadium
+Venue <|-- Field
+Venue <|-- Outdoor
 
 Event *-- "1" Venue : has
 
 Customer "1" o-- "0..*" Invoice : owns
 Invoice "1" --> "1" Event : refers to
-
 
 EventAdmin "1" o-- "0..*" Event : manages
 TicketMiner "1" o-- "0..*" Customer
@@ -145,8 +181,18 @@ TicketMiner "1" o-- "0..*" Event
 TicketMiner "1" o-- "0..*" EventAdmin
 TicketMiner "1" o-- "0..*" Invoice
 
+SystemAdmin --> TicketMiner : enquires >
+
 TicketMiner --> FileManager
 TicketMiner --> Logger
+
+FileManager --> EventFactory : uses >
+FileManager --> VenueFactory : uses >
+FileManager --> UserFactory : uses >
+
+EventFactory --> Event : creates >
+VenueFactory --> Venue : creates >
+UserFactory --> User : creates >
 
 Exception <|-- AuthenticationException
 Exception <|-- InsufficientFundsException
@@ -154,5 +200,7 @@ Exception <|-- InvalidEventIDException
 Exception <|-- InvalidEventTypeException
 Exception <|-- InvalidTicketQuantityException
 Exception <|-- InvalidTicketTypeException
+Exception <|-- InvalidVenueTypeException
+Exception <|-- InvalidUserTypeException
 
 @enduml

@@ -5,15 +5,23 @@ skinparam defaultFontName Courier
 
 actor Customer
 actor EventAdmin
+actor SystemAdmin
 
 rectangle TicketMiner {
     (Login) as UC1
     (Purchase Ticket) as UC2
     (Manage Event) as UC3
+    (View All Users) as UC4
+    (View All Events) as UC5
+    (Enquire About Event) as UC6
 }
 
 Customer --> UC1
 Customer --> UC2
+Customer --> UC5
 EventAdmin --> UC1
 EventAdmin --> UC3
+SystemAdmin --> UC4
+SystemAdmin --> UC5
+SystemAdmin --> UC6
 @enduml

@@ -179,7 +179,7 @@ public class EventAdmin extends User {
             int eventId = globalEvents.size() + 1;
             System.out.println("Assigned Event ID: " + eventId);
 
-            // Event type validation
+            // ===== EVENT TYPE =====
             System.out.print("Enter Event Type (concert / festival / sport): ");
             String type = scnr.nextLine().trim().toLowerCase();
             if (!(type.equals("concert") || type.equals("festival") || type.equals("sport"))) {
@@ -189,31 +189,21 @@ public class EventAdmin extends User {
             System.out.print("Enter Event Name: ");
             String name = scnr.nextLine().trim();
 
-            // ===== DATE VALIDATION =====
+            // ===== DATE logic =====
             System.out.print("Enter Event Date (MM-DD-YYYY): ");
             String dateInput = scnr.nextLine().trim();
             DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("MM-dd-yyyy");
-            LocalDate parsedDate;
-            try {
-                parsedDate = LocalDate.parse(dateInput, dateFormatter);
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("Invalid date. Please use MM-DD-YYYY and ensure it’s a real calendar date.");
-            }
+            LocalDate parsedDate = LocalDate.parse(dateInput, dateFormatter);
             String date = parsedDate.format(dateFormatter);
 
-            // ===== TIME VALIDATION =====
+            // ===== TIME logic =====
             System.out.print("Enter Event Time (HH:MM AM/PM): ");
             String timeInput = scnr.nextLine().trim();
             DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("hh:mm a");
-            LocalTime parsedTime;
-            try {
-                parsedTime = LocalTime.parse(timeInput, timeFormatter);
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException("Invalid time. Please use HH:MM AM/PM and ensure it’s valid.");
-            }
+            LocalTime parsedTime = LocalTime.parse(timeInput, timeFormatter);
             String time = parsedTime.format(timeFormatter);
 
-            // Ticket prices
+            // ===== PRICING =====
             System.out.print("Enter VIP Price: ");
             double vip = Double.parseDouble(scnr.nextLine().trim());
 
@@ -229,13 +219,9 @@ public class EventAdmin extends User {
             System.out.print("Enter General Admission Price: ");
             double ga = Double.parseDouble(scnr.nextLine().trim());
 
-            // Venue info
+            // ===== VENUE INFO =====
             System.out.print("Enter Venue Type (arena / stadium / auditorium / openair): ");
             String venueType = scnr.nextLine().trim().toLowerCase();
-            if (!(venueType.equals("arena") || venueType.equals("stadium")
-                    || venueType.equals("auditorium") || venueType.equals("openair"))) {
-                throw new IllegalArgumentException("Invalid venue type: " + venueType);
-            }
 
             System.out.print("Enter Venue Name: ");
             String venueName = scnr.nextLine().trim();
@@ -249,6 +235,7 @@ public class EventAdmin extends User {
             System.out.print("Enter Venue Cost: ");
             double cost = Double.parseDouble(scnr.nextLine().trim());
 
+            // ===== PERCENTAGES =====
             System.out.print("Enter VIP %: ");
             int vipPct = Integer.parseInt(scnr.nextLine().trim());
 
@@ -276,45 +263,31 @@ public class EventAdmin extends User {
                 fireworksCost = Double.parseDouble(scnr.nextLine().trim());
             }
 
-            // Build Venue
+            // ===== CREATE VENUE VIA FACTORY =====
             Venue venue;
-            switch (venueType) {
-                case "arena":
-                    venue = new Arena(venueName, unavailablePct, venueType, capacity, cost);
-                    break;
-                case "stadium":
-                    venue = new Stadium(venueName, unavailablePct, venueType, capacity, cost);
-                    break;
-                case "auditorium":
-                    venue = new Auditorium(venueName, unavailablePct, venueType, capacity, cost);
-                    break;
-                default:
-                    venue = new OpenAir(venueName, unavailablePct, venueType, capacity, cost);
+            try {
+                venue = VenueFactory.createVenue(venueName, unavailablePct, venueType, capacity, cost);
+            } catch (InvalidVenueTypeException vex) {
+                System.out.println("Invalid venue type. Event creation cancelled.");
+                Logger.getInstance().log(this.getUsername(),
+                        "Failed to add event: invalid venue type (" + venueType + ")");
+                return;
             }
 
-            // Build Event
+            // ===== CREATE EVENT VIA FACTORY =====
             Event newEvent;
-            switch (type) {
-                case "concert":
-                    newEvent = new Concert(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                            vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                            venue, fireworksPlanned, fireworksCost);
-                    break;
-                case "festival":
-                    newEvent = new Festival(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                            vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                            venue, fireworksPlanned, fireworksCost);
-                    break;
-                case "sport":
-                    newEvent = new Sport(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                            vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                            venue, fireworksPlanned, fireworksCost);
-                    break;
-                default:
-                    throw new InvalidEventTypeException("Invalid event type: " + type);
+            try {
+                newEvent = EventFactory.createEvent(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
+                        vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
+                        venue, fireworksPlanned, fireworksCost);
+            } catch (InvalidEventTypeException ex) {
+                System.out.println("Invalid event type. Event creation cancelled.");
+                Logger.getInstance().log(this.getUsername(),
+                        "Failed to add event: invalid event type (" + type + ")");
+                return;
             }
 
-            // Save into maps (key = ID, object ID = same)
+            // ===== ADD TO MAPS =====
             globalEvents.put(eventId, newEvent);
             myEvents.put(eventId, newEvent);
 
@@ -325,9 +298,13 @@ public class EventAdmin extends User {
         } catch (NumberFormatException e) {
             System.out.println("Invalid numeric input. Please enter a valid number.");
             Logger.getInstance().log(this.getUsername(), "Failed to add event: invalid number format.");
-        } catch (IllegalArgumentException e) {
+        } catch (DateTimeParseException e) {
+            System.out.println("Invalid date or time format. Please try again.");
+            Logger.getInstance().log(this.getUsername(), "Failed to add event: invalid date/time format.");
+        } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
             Logger.getInstance().log(this.getUsername(), "Failed to add event: " + e.getMessage());
         }
     }
+
 }

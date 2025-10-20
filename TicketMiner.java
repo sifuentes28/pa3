@@ -20,19 +20,20 @@ public class TicketMiner {
     // ===== LOAD & SAVE =====
     public void loadData() {
         for (Customer c : fileManager.readCustomers()) {
-            customers.put(c.getUsername(), c);   // username key
+            customers.put(c.getUsername(), c);   // username is our key
         }
         for (Event e : fileManager.readEvents()) {
-            events.put(e.getEventId(), e);       // id key
+            events.put(e.getEventId(), e);       // id is our key
         }
         for (EventAdmin a : fileManager.readAdmins()) {
-            admins.put(a.getUsername(), a);      // username key
+            admins.put(a.getUsername(), a);      // username is our key
         }
     }
 
     public void saveData() {
-        fileManager.writeCustomers(new ArrayList<>(customers.values()));
-        fileManager.writeEvents(new ArrayList<>(events.values()));
+        // Write updated, runtime data to the new PA2 output files
+        fileManager.writeCustomers(customers);         //  writes to CustomerListPA2_Output.csv
+        fileManager.writeEvents(events, invoices);     //  writes to EventListPA2_Output.csv
         fileManager.writeAdmins(new ArrayList<>(admins.values()));
         fileManager.writeInvoices(invoices);
     }

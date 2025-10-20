@@ -4,8 +4,8 @@ import java.util.*;
 
 public class FileManager {
 
-    private final String customerFile = "CustomerListPA1(Sheet1).csv";
-    private final String eventFile = "EventListPA1(Sheet1).csv";
+    private final String customerFile = "CustomerListPA2(Sheet1).csv";
+    private final String eventFile = "EventListPA2(Sheet1).csv";
     private final String adminFile = "EventAdmin.csv";
     private final String invoiceFile = "invoices.csv";
 
@@ -33,8 +33,15 @@ public class FileManager {
                     String username = parts[6].trim();
                     String password = parts[7].trim();
 
-                    customers.add(new Customer(firstName, lastName, username, password,
-                            id, balance, tickets, membership));
+                    //  Create customer through factory
+                    Customer c = (Customer) UserFactory.createUser(
+                            "customer", firstName, lastName, username, password, id,
+                            balance, tickets, membership);
+
+                    customers.add(c);
+
+                } catch (InvalidUserTypeException ex) {
+                    System.out.println("Skipping invalid customer role at row " + row + ": " + ex.getMessage());
                 } catch (Exception ex) {
                     System.out.println("Skipping malformed customer row " + row + ": " + ex.getMessage());
                 }
@@ -45,21 +52,51 @@ public class FileManager {
         return customers;
     }
 
-    public void writeCustomers(List<Customer> customers) {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(customerFile))) {
-            writer.write("ID,First Name,Last Name,Balance,Tickets Purchased,Membership,Username,Password\n");
-            for (Customer c : customers) {
-                writer.write(c.getId() + ","
-                        + c.getFirstName() + ","
-                        + c.getLastName() + ","
-                        + c.getMoneyAvailable() + ","
-                        + c.getConcertsPurchased() + ","
-                        + (c.getHasMembership() ? "Yes" : "No") + ","
-                        + c.getUsername() + ","
-                        + c.getPassword() + "\n");
+    public void writeCustomers(Map<String, Customer> customers) {
+        String outputFile = "CustomerListPA2_Output.csv";
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(outputFile))) {
+            // Write CSV header
+            writer.write(String.join(",",
+                    "Customer ID",
+                    "First Name",
+                    "Last Name",
+                    "Username",
+                    "Password",
+                    "Balance",
+                    "Membership",
+                    "Tickets Purchased",
+                    "Total Transactions"));
+            writer.newLine();
+
+            // Loop through all customers in memory
+            for (Customer customer : customers.values()) {
+
+                // Calculate transaction count (based on invoices)
+                int totalTransactions = customer.getInvoices() != null
+                        ? customer.getInvoices().size()
+                        : 0;
+
+                // Write customer data
+                StringBuilder row = new StringBuilder();
+                row.append(customer.getId()).append(",")
+                        .append(customer.getFirstName()).append(",")
+                        .append(customer.getLastName()).append(",")
+                        .append(customer.getUsername()).append(",")
+                        .append(customer.getPassword()).append(",")
+                        .append(String.format("%.2f", customer.getMoneyAvailable())).append(",")
+                        .append(customer.getHasMembership() ? "Yes" : "No").append(",")
+                        .append(customer.getConcertsPurchased()).append(",")
+                        .append(totalTransactions);
+
+                writer.write(row.toString());
+                writer.newLine();
             }
-        } catch (IOException e) {
-            System.out.println("Error writing customers: " + e.getMessage());
+
+            System.out.println(" Customer list successfully written to " + outputFile);
+
+        } catch (IOException exception) {
+            System.out.println(" Error writing customer list: " + exception.getMessage());
         }
     }
 
@@ -116,44 +153,24 @@ public class FileManager {
 
                     // Build venue
                     Venue venue;
-                    switch (venueType.toLowerCase()) {
-                        case "arena":
-                            venue = new Arena(venueName, unavailablePct, venueType, capacity, cost);
-                            break;
-                        case "stadium":
-                            venue = new Stadium(venueName, unavailablePct, venueType, capacity, cost);
-                            break;
-                        case "auditorium":
-                            venue = new Auditorium(venueName, unavailablePct, venueType, capacity, cost);
-                            break;
-                        default:
-                            venue = new OpenAir(venueName, unavailablePct, venueType, capacity, cost);
-                            break;
+                    try {
+                        venue = VenueFactory.createVenue(venueName, unavailablePct, venueType, capacity, cost);
+                    } catch (InvalidVenueTypeException vex) {
+                        System.out.println("Skipping invalid venue type row " + row + ": " + vex.getMessage());
+                        continue; // Skip this row entirely since venue is invalid
                     }
 
                     // Build event
-                    Event e = null;
-                    switch (type.toLowerCase()) {
-                        case "concert":
-                            e = new Concert(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                                    vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                                    venue, fireworksPlanned, fireworksCost);
-                            break;
-                        case "festival":
-                            e = new Festival(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                                    vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                                    venue, fireworksPlanned, fireworksCost);
-                            break;
-                        case "sport":
-                            e = new Sport(eventId, type, name, date, time, vip, gold, silver, bronze, ga, cost,
-                                    vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                                    venue, fireworksPlanned, fireworksCost);
-                            break;
-                        default:
-                            System.out.println("Skipping invalid event type row " + row);
-                            continue;
+                    try {
+                        Event e = EventFactory.createEvent(eventId, type, name, date, time,
+                                vip, gold, silver, bronze, ga, cost,
+                                vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
+                                venue, fireworksPlanned, fireworksCost);
+                        events.add(e);
+                    } catch (InvalidEventTypeException ex) {
+                        System.out.println("Skipping invalid event type row " + row + ": " + ex.getMessage());
                     }
-                    events.add(e);
+
                 } catch (Exception ex) {
                     System.out.println("Skipping malformed event row " + row + ": " + ex.getMessage());
                 }
@@ -164,36 +181,137 @@ public class FileManager {
         return events;
     }
 
-    public void writeEvents(List<Event> events) {
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(eventFile))) {
-            writer.write("Event ID,Event Type,Name,Date,Time,VIP Price,Gold Price,Silver Price,Bronze Price,General Admission Price,Venue Name,Pct Seats Unavailable,Venue Type,Capacity,Cost,VIP Pct,Gold Pct,Silver Pct,Bronze Pct,General Admission Pct,Reserved Extra Pct,Fireworks Planned,Fireworks Cost\n");
-            for (Event e : events) {
-                writer.write(e.getEventId() + ","
-                        + e.getEventType() + ","
-                        + e.getName() + ","
-                        + e.getDate() + ","
-                        + e.getTime() + ","
-                        + e.getVipPrice() + ","
-                        + e.getGoldPrice() + ","
-                        + e.getSilverPrice() + ","
-                        + e.getBronzePrice() + ","
-                        + e.getGeneralAdmissionPrice() + ","
-                        + e.getVenue().getName() + ","
-                        + e.getVenue().getPctSeatsUnavailable() + ","
-                        + e.getVenue().getVenueType() + ","
-                        + e.getVenue().getCapacity() + ","
-                        + e.getCost() + ","
-                        + e.getVipPct() + ","
-                        + e.getGoldPct() + ","
-                        + e.getSilverPct() + ","
-                        + e.getBronzePct() + ","
-                        + e.getGeneralPct() + ","
-                        + e.getReservedExtraPct() + ","
-                        + (e.getFireworksPlanned() ? "Yes" : "No") + ","
-                        + (e.getFireworksPlanned() ? e.getFireworksCost() : "") + "\n");
+    public void writeEvents(Map<Integer, Event> events, List<Invoice> invoices) {
+        String outputFile = "EventListPA2_Output.csv";
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(outputFile))) {
+            // Write header row 
+            writer.write(String.join(",",
+                    "Event ID",
+                    "Event Type",
+                    "Name",
+                    "Date",
+                    "Time",
+                    "Venue Name",
+                    "Pct Seats Unavailable",
+                    "Venue Type",
+                    "Capacity",
+                    "Cost",
+                    "VIP Price",
+                    "Gold Price",
+                    "Silver Price",
+                    "Bronze Price",
+                    "General Admission Price",
+                    "VIP Pct",
+                    "Gold Pct",
+                    "Silver Pct",
+                    "Bronze Pct",
+                    "General Admission Pct",
+                    "Reserved Extra Pct",
+                    "Fireworks Planned",
+                    "Fireworks Cost",
+                    "VIP Seats Sold",
+                    "Gold Seats Sold",
+                    "Silver Seats Sold",
+                    "Bronze Seats Sold",
+                    "General Admission Seats Sold",
+                    "Total VIP Revenue",
+                    "Total Gold Revenue",
+                    "Total Silver Revenue",
+                    "Total Bronze Revenue",
+                    "Total General Admission Revenue"
+            ));
+            writer.newLine();
+
+            // Write event data with computed totals
+            for (Event event : events.values()) {
+                // Initialized counters for seat sales and revenues
+                int vipSeatsSold = 0;
+                int goldSeatsSold = 0;
+                int silverSeatsSold = 0;
+                int bronzeSeatsSold = 0;
+                int generalSeatsSold = 0;
+
+                double vipRevenue = 0.0;
+                double goldRevenue = 0.0;
+                double silverRevenue = 0.0;
+                double bronzeRevenue = 0.0;
+                double generalRevenue = 0.0;
+
+                // Loop through invoices to gather sales for this event
+                for (Invoice invoice : invoices) {
+                    if (invoice.getEvent().getEventId() == event.getEventId()) {
+                        String ticketType = invoice.getTicketType().trim().toLowerCase();
+
+                        switch (ticketType) {
+                            case "vip" -> {
+                                vipSeatsSold += invoice.getQuantity();
+                                vipRevenue += invoice.getSubtotal();
+                            }
+                            case "gold" -> {
+                                goldSeatsSold += invoice.getQuantity();
+                                goldRevenue += invoice.getSubtotal();
+                            }
+                            case "silver" -> {
+                                silverSeatsSold += invoice.getQuantity();
+                                silverRevenue += invoice.getSubtotal();
+                            }
+                            case "bronze" -> {
+                                bronzeSeatsSold += invoice.getQuantity();
+                                bronzeRevenue += invoice.getSubtotal();
+                            }
+                            case "general admission" -> {
+                                generalSeatsSold += invoice.getQuantity();
+                                generalRevenue += invoice.getSubtotal();
+                            }
+                        }
+                    }
+                }
+
+                // Build CSV line for this event
+                StringBuilder row = new StringBuilder();
+                row.append(event.getEventId()).append(",")
+                        .append(event.getEventType()).append(",")
+                        .append(event.getName()).append(",")
+                        .append(event.getDate()).append(",")
+                        .append(event.getTime()).append(",")
+                        .append(event.getVenue().getName()).append(",")
+                        .append(event.getVenue().getPctSeatsUnavailable()).append(",")
+                        .append(event.getVenue().getVenueType()).append(",")
+                        .append(event.getVenue().getCapacity()).append(",")
+                        .append(event.getCost()).append(",")
+                        .append(event.getVipPrice()).append(",")
+                        .append(event.getGoldPrice()).append(",")
+                        .append(event.getSilverPrice()).append(",")
+                        .append(event.getBronzePrice()).append(",")
+                        .append(event.getGeneralAdmissionPrice()).append(",")
+                        .append(event.getVipPct()).append(",")
+                        .append(event.getGoldPct()).append(",")
+                        .append(event.getSilverPct()).append(",")
+                        .append(event.getBronzePct()).append(",")
+                        .append(event.getGeneralPct()).append(",")
+                        .append(event.getReservedExtraPct()).append(",")
+                        .append(event.getFireworksPlanned() ? "Yes" : "No").append(",")
+                        .append(event.getFireworksPlanned() ? event.getFireworksCost() : "").append(",")
+                        .append(vipSeatsSold).append(",")
+                        .append(goldSeatsSold).append(",")
+                        .append(silverSeatsSold).append(",")
+                        .append(bronzeSeatsSold).append(",")
+                        .append(generalSeatsSold).append(",")
+                        .append(String.format("%.2f", vipRevenue)).append(",")
+                        .append(String.format("%.2f", goldRevenue)).append(",")
+                        .append(String.format("%.2f", silverRevenue)).append(",")
+                        .append(String.format("%.2f", bronzeRevenue)).append(",")
+                        .append(String.format("%.2f", generalRevenue));
+
+                writer.write(row.toString());
+                writer.newLine();
             }
-        } catch (IOException e) {
-            System.out.println("Error writing events: " + e.getMessage());
+
+            System.out.println(" New event list written successfully to " + outputFile);
+
+        } catch (IOException exception) {
+            System.out.println(" Error writing event list: " + exception.getMessage());
         }
     }
 
@@ -218,7 +336,14 @@ public class FileManager {
                     String username = parts[4].trim();
                     String password = parts[5].trim();
 
-                    admins.add(new EventAdmin(first, last, username, password, id));
+                    // Create admin through factory
+                    EventAdmin admin = (EventAdmin) UserFactory.createUser(
+                            "admin", first, last, username, password, id, null, null, null);
+
+                    admins.add(admin);
+
+                } catch (InvalidUserTypeException ex) {
+                    System.out.println("Skipping invalid admin role at row " + row + ": " + ex.getMessage());
                 } catch (Exception ex) {
                     System.out.println("Skipping malformed admin row " + row + ": " + ex.getMessage());
                 }

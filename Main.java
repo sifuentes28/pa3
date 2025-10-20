@@ -2,10 +2,10 @@
 import java.util.Scanner;
 
 /*
- * Adrian Sifuentes 09-27-2025 CS 3331 Programming Assignment 1
+ * Adrian Sifuentes 10-19-2025 CS 3331 Programming Assignment 1
  * lab description: TicketMiner is a console-based ticketing system that allows User to login, create a new account and allow user to purchase tickets.
- * Also it allows Admin to log in, create a new account, add events, edit events, and delete events. It also allows them to view their own events while running the systems, i did not put to save and write the admins events in a csv or txt
- * Honesty Statement: I have completed this work entirely on my own. I have not used any outside sources such as peers, experts, or online sources to complete this work. Ai was used to speed up my coding in terms of writing simple setters and getters, but the logic and structure of the code was written by me. 
+ * Also it allows Admin to log in, create a new account, add events, edit events, and delete events. It also allows them to view their own events while running the systems. Intrface was implemented for the Admin only since users have totally different functionalities.
+ * Honesty Statement: I have completed this work entirely on my own. I have not used any outside sources such as peers, experts, or online sources to complete this work. Ai was used to speed up my coding in terms of writing simple setters and getters and to explain further on design concepts, but the logic and structure of the code was written by me. 
  */
 public class Main {
 
@@ -25,6 +25,8 @@ public class Main {
             System.out.println("2. Event Admin Login");
             System.out.println("3. Create Customer Account");
             System.out.println("4. Create Event Admin Account");
+            System.out.println("5. System Admin Mode");
+
             System.out.println("EXIT");
             System.out.print("Choice: ");
 
@@ -62,7 +64,6 @@ public class Main {
 
                 case "3": // Create Customer
                     boolean continueLoop = true;
-                    double money = 0.0;
 
                     while (continueLoop) {
                         System.out.print("Enter first name: ");
@@ -80,35 +81,37 @@ public class Main {
                         System.out.print("How much money do you want to add to your account? ex. 100.00: ");
                         String cMoneyIn = scanner.nextLine().trim();
 
-                        System.out.print("Would you like to Enroll in our Early Notice Event Program at no cost? (y/n): ");
+                        System.out.print("Would you like to enroll in our Early Notice Event Program? (y/n): ");
                         String cIsMember = scanner.nextLine().trim().toLowerCase();
 
                         try {
-                            // Validate money
+                            double money = Double.parseDouble(cMoneyIn);
 
-                            money = Double.parseDouble(String.format("%.2f", cMoneyIn));
-
-                            // Validate yes/no
                             if (!cIsMember.equals("y") && !cIsMember.equals("n")) {
                                 System.out.println("Invalid input. Please enter only 'y' or 'n'.");
-                                continue; // restart loop
+                                continue;
                             }
 
                             boolean hasMembership = cIsMember.equals("y");
+                            int custId = tm.getCustomers().size() + 1;
 
-                            // Input is valid, exit loop at the end
-                            continueLoop = false;
+                            //  creation 
+                            Customer newCustomer = (Customer) UserFactory.createUser(
+                                    "customer", cfName, clName, cuName, cPass, custId,
+                                    money, 0, hasMembership);
 
-                            // Create the customer
-                            int custId = tm.getCustomers().size();
-                            Customer newCustomer = new Customer(cfName, clName, cuName, cPass, custId, money, 0, hasMembership);
                             tm.getCustomers().put(cuName, newCustomer);
+
                             System.out.println("Customer account created successfully with balance $" + money
                                     + (hasMembership ? " [Membership Enrolled]" : " [No Membership]"));
 
+                            logger.log(cuName, "Customer account created");
+                            continueLoop = false;
+
                         } catch (NumberFormatException e) {
-                            // Invalid money input, restart loop
                             System.out.println("Invalid input. Please enter a valid number like 5 or 1000.00.");
+                        } catch (InvalidUserTypeException e) {
+                            System.out.println("Error: " + e.getMessage());
                         }
                     }
                     break;
@@ -116,24 +119,43 @@ public class Main {
                 case "4": // Create Admin
                     System.out.print("Enter first name: ");
                     String afName = scanner.nextLine().trim();
+
                     System.out.print("Enter last name: ");
                     String alName = scanner.nextLine().trim();
+
                     System.out.print("Choose username: ");
                     String auName = scanner.nextLine().trim();
+
                     System.out.print("Choose password: ");
                     String aPass = scanner.nextLine().trim();
 
                     int adminId = tm.getAdmins().size() + 1;
-                    EventAdmin newAdmin = new EventAdmin(afName, alName, auName, aPass, adminId);
-                    tm.getAdmins().put(auName, newAdmin);
-                    System.out.println("Admin account created successfully.");
-                    logger.log(auName, "Admin account created");
+
+                    try {
+                        //  factory creation 
+                        EventAdmin newAdmin = (EventAdmin) UserFactory.createUser(
+                                "eventadmin", afName, alName, auName, aPass, adminId, null, null, null);
+
+                        tm.getAdmins().put(auName, newAdmin);
+
+                        System.out.println("Admin account created successfully.");
+                        logger.log(auName, "Admin account created");
+
+                    } catch (InvalidUserTypeException e) {
+                        System.out.println("Error: " + e.getMessage());
+                        logger.log("SYSTEM", "Failed to create admin: " + e.getMessage());
+                    }
+                    break;
+                case "5": // System Admin Mode (no login)
+                    SystemAdmin sysAdmin = new SystemAdmin("System", "Administrator");
+                    logger.log("SYSTEM", "System Admin accessed the system");
+                    systemAdminMenu(scanner, tm, sysAdmin);
                     break;
 
-                case "EXIT": // Exit
-                    tm.saveData();
+                case "EXIT":
+                    tm.saveData(); // writes all updated PA2 output files
+                    Logger.getInstance().log("SYSTEM", "Program exited and data saved to PA2 output files");
                     System.out.println("Goodbye!");
-                    logger.log("SYSTEM", "Program exited and data saved");
                     running = false;
                     break;
 
@@ -333,4 +355,45 @@ public class Main {
             }
         }
     }
+
+    // ===== SYSTEM ADMIN MENU =====
+    private static void systemAdminMenu(Scanner scanner, TicketMiner tm, SystemAdmin sysAdmin) {
+        boolean active = true;
+        Logger logger = Logger.getInstance();
+
+        while (active) {
+            System.out.println("\n===== SYSTEM ADMIN MENU =====");
+            System.out.println("1. View All Users");
+            System.out.println("2. View All Events");
+            System.out.println("3. Enquire About Event");
+            System.out.println("4. Return to Main Menu");
+            System.out.print("Choice: ");
+
+            String choice = scanner.nextLine().trim();
+            switch (choice) {
+                case "1":
+                    sysAdmin.viewAllUsers(tm);
+                    logger.log("System Admin", "Viewed all users");
+                    break;
+                case "2":
+                    sysAdmin.viewAllEvents(tm);
+                    logger.log("System Admin", "Viewed all events");
+                    break;
+                case "3":
+                    System.out.print("Enter Event ID or Event Name: ");
+                    String query = scanner.nextLine().trim();
+                    sysAdmin.enquireEvent(tm, query);
+                    logger.log("System Admin", "Enquired event: " + query);
+                    break;
+                case "4":
+                    active = false;
+                    System.out.println("Returning to main menu...");
+                    logger.log("System Admin", "Exited System Admin Mode");
+                    break;
+                default:
+                    System.out.println("Invalid choice. Try again.");
+            }
+        }
+    }
+
 }
