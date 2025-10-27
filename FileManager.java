@@ -4,16 +4,31 @@ import java.util.*;
 
 public class FileManager {
 
-    private final String customerFile = "CustomerListPA2(Sheet1).csv";
-    private final String eventFile = "EventListPA2(Sheet1).csv";
+    private final String customerFile = "CustomerListPA3(Sheet1).csv";
+    private final String eventFile = "EventListPA3(Sheet1).csv";
     private final String adminFile = "EventAdmin.csv";
     private final String invoiceFile = "invoices.csv";
+    private List<String> customerHeaderOrder = new ArrayList<>();
+    private List<String> adminHeaderOrder = new ArrayList<>();
+    private List<String> eventHeaderOrder = new ArrayList<>();
 
     // ===== CUSTOMERS =====
     public List<Customer> readCustomers() {
         List<Customer> customers = new ArrayList<>();
+
         try (BufferedReader reader = new BufferedReader(new FileReader(customerFile))) {
-            reader.readLine(); // skip header
+            String headerLine = reader.readLine();
+            if (headerLine == null) {
+                return customers;
+            }
+
+            // Build header map
+            List<String> customerHeaderOrder = new ArrayList<>(Arrays.asList(headerLine.split(",")));
+            Map<String, Integer> headerMap = new HashMap<>();
+            for (int i = 0; i < customerHeaderOrder.size(); i++) {
+                headerMap.put(customerHeaderOrder.get(i).trim(), i);
+            }
+
             String line;
             int row = 1;
             while ((line = reader.readLine()) != null) {
@@ -24,49 +39,67 @@ public class FileManager {
 
                 try {
                     String[] parts = line.split(",");
-                    int id = Integer.parseInt(parts[0].trim());
-                    String firstName = parts[1].trim();
-                    String lastName = parts[2].trim();
-                    double balance = Double.parseDouble(parts[3].trim());
-                    int tickets = Integer.parseInt(parts[4].trim());
-                    boolean membership = parts[5].trim().equalsIgnoreCase("yes");
-                    String username = parts[6].trim();
-                    String password = parts[7].trim();
 
-                    //  Create customer through factory
+                    int id = Integer.parseInt(parts[headerMap.get("ID")].trim());
+                    String firstName = parts[headerMap.get("First Name")].trim();
+                    String lastName = parts[headerMap.get("Last Name")].trim();
+                    double balance = Double.parseDouble(parts[headerMap.get("Money Available")].trim());
+                    int tickets = Integer.parseInt(parts[headerMap.get("Concerts Purchased")].trim());
+                    boolean membership = parts[headerMap.get("TicketMiner Membership")].trim().equalsIgnoreCase("true");
+                    String username = parts[headerMap.get("Username")].trim();
+                    String password = parts[headerMap.get("Password")].trim();
+
+                    // Create customer through factory
                     Customer c = (Customer) UserFactory.createUser(
                             "customer", firstName, lastName, username, password, id,
                             balance, tickets, membership);
 
                     customers.add(c);
 
-                } catch (InvalidUserTypeException ex) {
-                    System.out.println("Skipping invalid customer role at row " + row + ": " + ex.getMessage());
                 } catch (Exception ex) {
                     System.out.println("Skipping malformed customer row " + row + ": " + ex.getMessage());
                 }
             }
+
         } catch (IOException e) {
             System.out.println("Error reading customers: " + e.getMessage());
         }
+
         return customers;
     }
 
     public void writeCustomers(Map<String, Customer> customers) {
-        String outputFile = "CustomerListPA2_Output.csv";
+        String outputFile = "CustomerListPA3_Output.csv";
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(outputFile))) {
             // Write CSV header
-            writer.write(String.join(",",
-                    "Customer ID",
-                    "First Name",
-                    "Last Name",
-                    "Username",
-                    "Password",
-                    "Balance",
-                    "Membership",
-                    "Tickets Purchased",
-                    "Total Transactions"));
+            if (!this.customerHeaderOrder.isEmpty()) {
+                writer.write(String.join(",", adminHeaderOrder));
+                writer.newLine();
+            } else {
+                ArrayList<String> defaultHeader = new ArrayList<>(Arrays.asList(
+                        "ID", "First Name", "Last Name", "Username", "Password",
+                        "Money Available", "TicketMiner Membership", "Concerts Purchased"
+                ));
+
+                writer.write(" ID,First Name,Last Name,Username,Password,Money Available,TicketMiner Membership,Concerts Purchased");
+                for (Customer customer : customers.values()) {
+                    StringBuilder row = new StringBuilder();
+                    row.append(customer.getId()).append(",")
+                            .append(customer.getFirstName()).append(",")
+                            .append(customer.getLastName()).append(",")
+                            .append(customer.getUsername()).append(",")
+                            .append(customer.getPassword()).append(",")
+                            .append(String.format("%.2f", customer.getMoneyAvailable())).append(",")
+                            .append(customer.getHasMembership() ? "Yes" : "No").append(",")
+                            .append(customer.getConcertsPurchased());
+
+                    writer.write(row.toString());
+                    writer.newLine();
+
+                }
+                writer.newLine();
+            }
             writer.newLine();
 
             // Loop through all customers in memory
@@ -103,8 +136,21 @@ public class FileManager {
     // ===== EVENTS =====
     public List<Event> readEvents() {
         List<Event> events = new ArrayList<>();
+
         try (BufferedReader reader = new BufferedReader(new FileReader(eventFile))) {
-            reader.readLine(); // skip header
+            String headerLine = reader.readLine(); // read header first
+            if (headerLine == null) {
+                System.out.println("Empty event file.");
+                return events;
+            }
+
+            // Split headers and build map of header name → index
+            String[] headers = headerLine.split(",");
+            Map<String, Integer> headerMap = new HashMap<>();
+            for (int i = 0; i < headers.length; i++) {
+                headerMap.put(headers[i].trim(), i);
+            }
+
             String line;
             int row = 1;
             while ((line = reader.readLine()) != null) {
@@ -116,68 +162,62 @@ public class FileManager {
                 try {
                     String[] parts = line.split(",");
 
-                    int eventId = Integer.parseInt(parts[0].trim());
-                    String type = parts[1].trim();
-                    String name = parts[2].trim();
-                    String date = parts[3].trim();
-                    String time = parts[4].trim();
+                    // Safely access values by header name
+                    int eventId = Integer.parseInt(parts[headerMap.get("Event ID")].trim());
+                    String type = parts[headerMap.get("Event Type")].trim();
+                    String name = parts[headerMap.get("Name")].trim();
+                    String date = parts[headerMap.get("Date")].trim();
+                    String time = parts[headerMap.get("Time")].trim();
 
-                    double vip = Double.parseDouble(parts[5].trim());
-                    double gold = Double.parseDouble(parts[6].trim());
-                    double silver = Double.parseDouble(parts[7].trim());
-                    double bronze = Double.parseDouble(parts[8].trim());
-                    double ga = Double.parseDouble(parts[9].trim());
+                    double vip = Double.parseDouble(parts[headerMap.get("VIP Price")].trim());
+                    double gold = Double.parseDouble(parts[headerMap.get("Gold Price")].trim());
+                    double silver = Double.parseDouble(parts[headerMap.get("Silver Price")].trim());
+                    double bronze = Double.parseDouble(parts[headerMap.get("Bronze Price")].trim());
+                    double ga = Double.parseDouble(parts[headerMap.get("General Admission Price")].trim());
 
-                    String venueName = parts[10].trim();
-                    int unavailablePct = Integer.parseInt(parts[11].trim());
-                    String venueType = parts[12].trim();
-                    int capacity = Integer.parseInt(parts[13].trim());
-                    double cost = Double.parseDouble(parts[14].trim());
+                    String venueName = parts[headerMap.get("Venue Name")].trim();
+                    int unavailablePct = Integer.parseInt(parts[headerMap.get("Pct Seats Unavailable")].trim());
+                    String venueType = parts[headerMap.get("Venue Type")].trim();
+                    int capacity = Integer.parseInt(parts[headerMap.get("Capacity")].trim());
+                    double cost = Double.parseDouble(parts[headerMap.get("Cost")].trim());
 
-                    int vipPct = Integer.parseInt(parts[15].trim());
-                    int goldPct = Integer.parseInt(parts[16].trim());
-                    int silverPct = Integer.parseInt(parts[17].trim());
-                    int bronzePct = Integer.parseInt(parts[18].trim());
-                    int gaPct = Integer.parseInt(parts[19].trim());
-                    int reservedPct = Integer.parseInt(parts[20].trim());
+                    int vipPct = Integer.parseInt(parts[headerMap.get("VIP Pct")].trim());
+                    int goldPct = Integer.parseInt(parts[headerMap.get("Gold Pct")].trim());
+                    int silverPct = Integer.parseInt(parts[headerMap.get("Silver Pct")].trim());
+                    int bronzePct = Integer.parseInt(parts[headerMap.get("Bronze Pct")].trim());
+                    int gaPct = Integer.parseInt(parts[headerMap.get("General Admission Pct")].trim());
+                    int reservedPct = Integer.parseInt(parts[headerMap.get("Reserved Extra Pct")].trim());
 
-                    // Fireworks (optional)
                     boolean fireworksPlanned = false;
                     double fireworksCost = 0.0;
-                    if (parts.length > 21) {
-                        fireworksPlanned = parts[21].trim().equalsIgnoreCase("yes");
+                    if (headerMap.containsKey("Fireworks Planned")) {
+                        fireworksPlanned = parts[headerMap.get("Fireworks Planned")].trim().equalsIgnoreCase("yes");
                     }
-                    if (fireworksPlanned && parts.length > 22 && !parts[22].trim().isEmpty()) {
-                        fireworksCost = Double.parseDouble(parts[22].trim());
-                    }
-
-                    // Build venue
-                    Venue venue;
-                    try {
-                        venue = VenueFactory.createVenue(venueName, unavailablePct, venueType, capacity, cost);
-                    } catch (InvalidVenueTypeException vex) {
-                        System.out.println("Skipping invalid venue type row " + row + ": " + vex.getMessage());
-                        continue; // Skip this row entirely since venue is invalid
+                    if (fireworksPlanned && headerMap.containsKey("Fireworks Cost")) {
+                        String val = parts[headerMap.get("Fireworks Cost")].trim();
+                        if (!val.isEmpty()) {
+                            fireworksCost = Double.parseDouble(val);
+                        }
                     }
 
-                    // Build event
-                    try {
-                        Event e = EventFactory.createEvent(eventId, type, name, date, time,
-                                vip, gold, silver, bronze, ga, cost,
-                                vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
-                                venue, fireworksPlanned, fireworksCost);
-                        events.add(e);
-                    } catch (InvalidEventTypeException ex) {
-                        System.out.println("Skipping invalid event type row " + row + ": " + ex.getMessage());
-                    }
+                    // Build venue and event
+                    Venue venue = VenueFactory.createVenue(venueName, unavailablePct, venueType, capacity, cost);
+                    Event e = EventFactory.createEvent(eventId, type, name, date, time,
+                            vip, gold, silver, bronze, ga, cost,
+                            vipPct, goldPct, silverPct, bronzePct, gaPct, reservedPct,
+                            venue, fireworksPlanned, fireworksCost);
+
+                    events.add(e);
 
                 } catch (Exception ex) {
                     System.out.println("Skipping malformed event row " + row + ": " + ex.getMessage());
                 }
             }
+
         } catch (IOException e) {
             System.out.println("Error reading events: " + e.getMessage());
         }
+
         return events;
     }
 
@@ -318,8 +358,20 @@ public class FileManager {
     // ===== ADMINS =====
     public List<EventAdmin> readAdmins() {
         List<EventAdmin> admins = new ArrayList<>();
+
         try (BufferedReader reader = new BufferedReader(new FileReader(adminFile))) {
-            reader.readLine(); // skip header
+            String headerLine = reader.readLine();
+            if (headerLine == null) {
+                return admins;
+            }
+
+            // Build header map dynamically
+            String[] headers = headerLine.split(",");
+            Map<String, Integer> headerMap = new HashMap<>();
+            for (int i = 0; i < headers.length; i++) {
+                headerMap.put(headers[i].trim(), i);
+            }
+
             String line;
             int row = 1;
             while ((line = reader.readLine()) != null) {
@@ -330,11 +382,13 @@ public class FileManager {
 
                 try {
                     String[] parts = line.split(",");
-                    int id = Integer.parseInt(parts[0].trim());
-                    String first = parts[1].trim();
-                    String last = parts[2].trim();
-                    String username = parts[4].trim();
-                    String password = parts[5].trim();
+
+                    // Access columns by header name (safe against reordering)
+                    int id = Integer.parseInt(parts[headerMap.get("ID")].trim());
+                    String first = parts[headerMap.get("First Name")].trim();
+                    String last = parts[headerMap.get("Last Name")].trim();
+                    String username = parts[headerMap.get("Username")].trim();
+                    String password = parts[headerMap.get("Password")].trim();
 
                     // Create admin through factory
                     EventAdmin admin = (EventAdmin) UserFactory.createUser(
@@ -348,9 +402,11 @@ public class FileManager {
                     System.out.println("Skipping malformed admin row " + row + ": " + ex.getMessage());
                 }
             }
+
         } catch (IOException e) {
             System.out.println("Error reading admins: " + e.getMessage());
         }
+
         return admins;
     }
 
